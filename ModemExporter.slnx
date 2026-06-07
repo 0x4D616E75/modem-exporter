@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ModemExporter/ModemExporter.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ModemExporter.Tests/ModemExporter.Tests.csproj" />
+  </Folder>
+</Solution>
