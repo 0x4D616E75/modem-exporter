@@ -1,0 +1,8 @@
+{
+  "battery": { "level": -1 },
+  "internet": { "connected": true, "ip": "203.0.113.10" },
+  "ethernet": { "enabled": true, "connected_devices": "0" },
+  "wifi": { "enabled": false, "connected_devices": "0" },
+  "moca": { "enabled": false, "connected_devices": "" },
+  "firewall": { "level": "Low" }
+}
