@@ -13,6 +13,8 @@ public sealed class ArrisModemClient
     private readonly HttpClient _httpClient;
     private readonly ExporterOptions _options;
     private readonly ModemParser _parser = new();
+    private readonly SemaphoreSlim _scrapeLock = new(1, 1);
+    private bool _authenticated;
 
     public ArrisModemClient(HttpClient httpClient, ExporterOptions options)
     {
@@ -22,8 +24,43 @@ public sealed class ArrisModemClient
 
     public async Task<ModemSnapshot> ScrapeAsync(CancellationToken cancellationToken)
     {
-        await LoginAsync(cancellationToken);
+        await _scrapeLock.WaitAsync(cancellationToken);
+        try
+        {
+            if (!_authenticated)
+            {
+                await LoginAsync(cancellationToken);
+                _authenticated = true;
+            }
 
+            try
+            {
+                return await ReadSnapshotAsync(cancellationToken);
+            }
+            catch (HttpRequestException ex) when (ex.StatusCode is System.Net.HttpStatusCode.Redirect or System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden)
+            {
+                _authenticated = false;
+                await LoginAsync(cancellationToken);
+                _authenticated = true;
+                try
+                {
+                    return await ReadSnapshotAsync(cancellationToken);
+                }
+                catch (HttpRequestException retryEx) when (retryEx.StatusCode is System.Net.HttpStatusCode.Redirect or System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden)
+                {
+                    _authenticated = false;
+                    throw;
+                }
+            }
+        }
+        finally
+        {
+            _scrapeLock.Release();
+        }
+    }
+
+    private async Task<ModemSnapshot> ReadSnapshotAsync(CancellationToken cancellationToken)
+    {
         var userbar = await GetStringAsync("actionHandler/ajax_userbar.php", cancellationToken);
         var wan = await GetStringAsync("wan.php", cancellationToken);
         var hardware = await GetStringAsync("hardware.php", cancellationToken);
