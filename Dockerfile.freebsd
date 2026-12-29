@@ -1,0 +1,33 @@
+# Experimental: build and run on an amd64 FreeBSD host with Podman/Buildah.
+FROM ghcr.io/freebsd/freebsd-toolchain:15.2 AS sdk
+ENV ASSUME_ALWAYS_YES=yes \
+    DOTNET_CLI_TELEMETRY_OPTOUT=1 \
+    DOTNET_NOLOGO=1
+RUN mkdir -p /usr/local/etc/pkg/repos && \
+    echo 'FreeBSD-ports: { url: "pkg+https://pkg.FreeBSD.org/${ABI}/latest" }' > /usr/local/etc/pkg/repos/FreeBSD.conf && \
+    pkg bootstrap -y && pkg install -y dotnet openssl && \
+    pkg info -x '^dotnet-' && \
+    pkg query '%v' dotnet | grep -Eq '^10\.'
+
+FROM sdk AS build
+RUN dotnet --info
+WORKDIR /src
+COPY src/ModemExporter/ModemExporter.csproj src/ModemExporter/
+COPY src/ModemExporter/ src/ModemExporter/
+# Use the RID of the AOT packs supplied by the FreeBSD SDK package.
+RUN dotnet restore src/ModemExporter/ModemExporter.csproj -r freebsd.15-x64 \
+    --source https://api.nuget.org/v3/index.json \
+    --source https://pkgs.dev.azure.com/IFailAt/freebsd-dotnet-runtime-nightly/_packaging/freebsd-dotnet/nuget/v3/index.json
+RUN dotnet publish src/ModemExporter/ModemExporter.csproj -c Release -r freebsd.15-x64 \
+    --self-contained true --no-restore -o /out
+
+FROM ghcr.io/freebsd/freebsd-runtime:15.2 AS runtime
+ENV ASSUME_ALWAYS_YES=yes
+RUN mkdir -p /usr/local/etc/pkg/repos && \
+    echo 'FreeBSD-ports: { url: "pkg+https://pkg.FreeBSD.org/${ABI}/latest" }' > /usr/local/etc/pkg/repos/FreeBSD.conf && \
+    pkg bootstrap -y && pkg install -y openssl ca_root_nss krb5 libinotify && pkg clean -ay
+WORKDIR /app
+COPY --from=build /out/ ./
+USER 65534:65534
+EXPOSE 9467
+ENTRYPOINT ["/app/ModemExporter"]
