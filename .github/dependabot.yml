@@ -18,6 +18,13 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # FreeBSD builds and the Native AOT RID currently target FreeBSD 15.
+    # Docker uses Bundler version syntax; 16.a also covers 16.snap.
+    ignore:
+      - dependency-name: '*freebsd/freebsd-toolchain'
+        versions: ['>= 16.a']
+      - dependency-name: '*freebsd/freebsd-runtime'
+        versions: ['>= 16.a']
     commit-message:
       prefix: 'build'
   - package-ecosystem: npm

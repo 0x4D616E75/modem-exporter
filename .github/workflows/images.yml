@@ -16,6 +16,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - name: Check FreeBSD base image versions
+        run: |
+          awk '
+            /^FROM ghcr.io\/freebsd\/freebsd-(toolchain|runtime):/ {
+              if ($0 !~ /^FROM ghcr.io\/freebsd\/freebsd-(toolchain|runtime):15\.[0-9]+ AS /) {
+                print "Expected a stable FreeBSD 15.x base image: " $0 > "/dev/stderr"
+                exit 1
+              }
+              count++
+            }
+            END { if (count != 2) { print "Expected two FreeBSD base images" > "/dev/stderr"; exit 1 } }
+          ' Dockerfile.freebsd
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
