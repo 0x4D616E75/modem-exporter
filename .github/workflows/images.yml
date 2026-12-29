@@ -74,6 +74,8 @@ jobs:
           envs: 'REGISTRY_TOKEN REGISTRY_ACTOR REPOSITORY EVENT REF DEFAULT_BRANCH COMMIT_SHA SOURCE_URL'
           prepare: |
             pkg install -y podman-suite
+            sed -i '' -e 's/driver = "zfs"/driver = "vfs"/' /usr/local/etc/containers/storage.conf
+            grep -q 'driver = "vfs"' /usr/local/etc/containers/storage.conf
           run: |
             set -eu
             image="ghcr.io/$(printf '%s' "$REPOSITORY" | tr '[:upper:]' '[:lower:]')"
