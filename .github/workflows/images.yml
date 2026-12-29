@@ -23,7 +23,7 @@ jobs:
         run: dotnet test ModemExporter.slnx -c Release
       - uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version: '26'
       - name: Check release tools
         run: |
           npm install --no-package-lock
@@ -173,7 +173,7 @@ jobs:
           merge-multiple: true
       - uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version: '26'
       - name: Install release tools
         run: |
           npm install --no-package-lock
