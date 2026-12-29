@@ -34,6 +34,9 @@ jobs:
           set -euo pipefail
           image="ghcr.io/$(printf '%s' "$REPOSITORY" | tr '[:upper:]' '[:lower:]')"
           docker build --platform linux/amd64 --provenance=false --label "org.opencontainers.image.source=$SERVER_URL/$REPOSITORY" -t "$image:linux-$SHA" .
+          container=$(docker create "$image:linux-$SHA")
+          docker cp "$container:/app/ModemExporter" ./modem-exporter-linux-amd64
+          docker rm "$container"
           if [[ "$EVENT" != pull_request && ( "$REF" == "refs/heads/$DEFAULT_BRANCH" || "$REF" == refs/tags/v* ) ]]; then
             printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
             docker push "$image:linux-$SHA"
@@ -46,6 +49,11 @@ jobs:
               docker push "$image:linux-$tag"
             fi
           fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: binary-linux-amd64
+          path: modem-exporter-linux-amd64
+          if-no-files-found: error
 
   freebsd:
     name: FreeBSD amd64
@@ -70,7 +78,7 @@ jobs:
         with:
           release: '15.2'
           mem: 6144
-          copyback: false
+          copyback: true
           envs: 'REGISTRY_TOKEN REGISTRY_ACTOR REPOSITORY EVENT REF DEFAULT_BRANCH COMMIT_SHA SOURCE_URL'
           prepare: |
             pkg install -y podman-suite
@@ -80,6 +88,9 @@ jobs:
             set -eu
             image="ghcr.io/$(printf '%s' "$REPOSITORY" | tr '[:upper:]' '[:lower:]')"
             podman build --no-hosts --network host --os freebsd --arch amd64 --label "org.opencontainers.image.source=$SOURCE_URL/$REPOSITORY" -f Dockerfile.freebsd -t "$image:freebsd-$COMMIT_SHA" .
+            container=$(podman create "$image:freebsd-$COMMIT_SHA")
+            podman cp "$container:/app/ModemExporter" ./modem-exporter-freebsd-amd64
+            podman rm "$container"
             if [ "$EVENT" != pull_request ] && { [ "$REF" = "refs/heads/$DEFAULT_BRANCH" ] || [ "${REF#refs/tags/v}" != "$REF" ]; }; then
               printf '%s' "$REGISTRY_TOKEN" | podman login ghcr.io -u "$REGISTRY_ACTOR" --password-stdin
               podman push "$image:freebsd-$COMMIT_SHA"
@@ -92,3 +103,72 @@ jobs:
                 podman push "$image:freebsd-$tag"
               fi
             fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: binary-freebsd-amd64
+          path: modem-exporter-freebsd-amd64
+          if-no-files-found: error
+
+  windows:
+    name: Windows amd64
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Publish Native AOT binary
+        shell: pwsh
+        run: |
+          dotnet publish src/ModemExporter/ModemExporter.csproj -c Release -r win-x64 --self-contained true -o publish/windows
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item publish/windows/ModemExporter.exe modem-exporter-windows-amd64.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: binary-windows-amd64
+          path: modem-exporter-windows-amd64.exe
+          if-no-files-found: error
+
+  release:
+    name: Semantic release
+    needs: [linux, freebsd, windows]
+    if: github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    concurrency:
+      group: semantic-release-${{ github.repository }}
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: binary-*-amd64
+          path: release-assets
+          merge-multiple: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install release tools
+        run: |
+          npm install --no-save --no-package-lock semantic-release@24 @semantic-release/exec@6 conventional-changelog-conventionalcommits@9
+          sudo apt-get update
+          sudo apt-get install -y skopeo
+      - name: Publish release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          REGISTRY_ACTOR: ${{ github.actor }}
+        run: |
+          set -euo pipefail
+          git fetch origin "$DEFAULT_BRANCH"
+          if [ "$(git rev-parse FETCH_HEAD)" != "$GITHUB_SHA" ]; then
+            echo 'A newer default-branch commit exists; its workflow will handle the release.'
+            exit 0
+          fi
+          printf '%s' "$GH_TOKEN" | skopeo login ghcr.io -u "$REGISTRY_ACTOR" --password-stdin
+          npx --no-install semantic-release --extends ./.github/release.config.cjs

@@ -71,3 +71,18 @@ Image names are lowercase. The default branch publishes `linux-latest` and
 
 The FreeBSD job uses a FreeBSD 15.2 virtual machine and native Podman; no
 self-hosted runner is required. FreeBSD container support is experimental.
+
+## Binary releases and versioning
+
+Each CI run builds native amd64 executables for Linux, FreeBSD 15 and Windows
+and provides them as workflow artifacts. On the default branch, after all builds
+succeed, semantic-release analyzes Conventional Commits and publishes a GitHub
+Release with the three binaries and matching `linux-v<version>` and
+`freebsd-v<version>` image tags. Downloaded Unix binaries may need
+`chmod +x` before running.
+
+The first release is `v1.0.0` if no SemVer tag exists. Subsequent `fix:`
+commits create patch releases, `feat:` commits create minor releases, and
+breaking changes (`!` or a `BREAKING CHANGE:` footer) create major releases.
+Other commits do not by themselves trigger a release. The repository's Actions
+workflow token needs permission to write contents and packages.
