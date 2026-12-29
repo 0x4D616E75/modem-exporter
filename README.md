@@ -72,6 +72,18 @@ Image names are lowercase. The default branch publishes `linux-latest` and
 The FreeBSD job uses a FreeBSD 15.2 virtual machine and native Podman; no
 self-hosted runner is required. FreeBSD container support is experimental.
 
+## Maintenance
+
+Dependabot checks GitHub Actions, NuGet packages, Docker base images and the
+release tools for updates weekly and opens pull requests. The same .NET tests
+and platform builds run on pull requests and pushes; image publication and
+releases are restricted to the default branch and version tags. Review and
+merge dependency updates after the checks pass.
+
+## License
+
+This project is available under the [MIT License](LICENSE).
+
 ## Binary releases and versioning
 
 Each CI run builds native amd64 executables for Linux, FreeBSD 15 and Windows

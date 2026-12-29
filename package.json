@@ -1,0 +1,9 @@
+{
+  "name": "modem-exporter-release-tools",
+  "private": true,
+  "devDependencies": {
+    "@semantic-release/exec": "^6.0.0",
+    "conventional-changelog-conventionalcommits": "^9.0.0",
+    "semantic-release": "^24.0.0"
+  }
+}

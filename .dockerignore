@@ -3,5 +3,6 @@
 .git/
 .omo/
 publish/
+node_modules/
 *.log
 *.cast
