@@ -21,7 +21,7 @@ jobs:
           dotnet-version: '10.0.x'
       - name: Run .NET tests
         run: dotnet test ModemExporter.slnx -c Release
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
       - name: Check release tools
@@ -171,7 +171,7 @@ jobs:
           pattern: binary-*-amd64
           path: release-assets
           merge-multiple: true
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
       - name: Install release tools
