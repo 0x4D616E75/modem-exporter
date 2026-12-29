@@ -21,7 +21,7 @@ RUN dotnet restore src/ModemExporter/ModemExporter.csproj -r freebsd.15-x64 \
 RUN dotnet publish src/ModemExporter/ModemExporter.csproj -c Release -r freebsd.15-x64 \
     --self-contained true --no-restore -o /out
 
-FROM ghcr.io/freebsd/freebsd-runtime:15.2 AS runtime
+FROM ghcr.io/freebsd/freebsd-runtime:16.snap AS runtime
 ENV ASSUME_ALWAYS_YES=yes
 RUN mkdir -p /usr/local/etc/pkg/repos && \
     echo 'FreeBSD-ports: { url: "pkg+https://pkg.FreeBSD.org/${ABI}/latest" }' > /usr/local/etc/pkg/repos/FreeBSD.conf && \
