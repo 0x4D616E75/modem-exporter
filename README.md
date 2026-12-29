@@ -58,3 +58,16 @@ Endpoint discovery notes are documented in [`docs/arris-tg3442s-endpoints.md`](d
 dotnet test
 dotnet publish src/ModemExporter/ModemExporter.csproj -c Release -o publish/modem-exporter
 ```
+
+## Container images
+
+GitHub Actions builds Linux and FreeBSD OCI images for amd64. Pull requests and
+branch pushes build both images; pushes to the default branch and `v*` tags also
+publish them to GitHub Container Registry as `ghcr.io/<owner>/<repository>`.
+Image names are lowercase. The default branch publishes `linux-latest` and
+`freebsd-latest`; version tags publish `linux-v<version>` and
+`freebsd-v<version>`. Published builds also receive `linux-<commit-sha>` or
+`freebsd-<commit-sha>` tags. Package visibility is managed in GitHub Packages.
+
+The FreeBSD job uses a FreeBSD 15.2 virtual machine and native Podman; no
+self-hosted runner is required. FreeBSD container support is experimental.
