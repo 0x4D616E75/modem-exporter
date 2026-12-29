@@ -1,5 +1,5 @@
 # Experimental: build and run on an amd64 FreeBSD host with Podman/Buildah.
-FROM ghcr.io/freebsd/freebsd-toolchain:15.2 AS sdk
+FROM ghcr.io/freebsd/freebsd-toolchain:16.snap AS sdk
 ENV ASSUME_ALWAYS_YES=yes \
     DOTNET_CLI_TELEMETRY_OPTOUT=1 \
     DOTNET_NOLOGO=1
