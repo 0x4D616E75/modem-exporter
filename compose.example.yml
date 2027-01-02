@@ -1,0 +1,8 @@
+services:
+  modem-exporter:
+    image: ghcr.io/0x4d616e75/modem-exporter:freebsd-latest
+    restart: unless-stopped
+    env_file:
+      - modem-exporter.env
+    ports:
+      - "127.0.0.1:9467:9467"
